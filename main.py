@@ -63,7 +63,6 @@ def create_post(post: PostCreate, db: SessionDep):
         raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="User not Found!")
     db_post = Post(**post.model_dump())
     db.add(db_post)
-    db_user.posts_count += 1
     db.commit()
     db.refresh(db_post)
     return db_post
@@ -128,6 +127,5 @@ def delete_post(post_id: int, db: SessionDep):
     if not db_post:
         raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="Post not Found!")
     db.delete(db_post)
-    db_post.user.posts_count -= 1
     db.commit()
     return Response(status_code=HTTP_204_NO_CONTENT)

@@ -41,5 +41,4 @@ class UserOut(UserCreate):
 
     user_id: int
     karma: int
-    posts_count: int
     posts: list[PostListOut]

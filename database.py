@@ -36,11 +36,6 @@ class User(Base):
 
     posts: Mapped[list[Post]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
-    @property
-    def posts_count(self) -> int:
-        return len(self.posts)
-
-
 class Post(Base):
     __tablename__ = "posts"
 
