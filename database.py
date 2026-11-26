@@ -33,9 +33,13 @@ class User(Base):
     email: Mapped[str] = mapped_column(unique=True)
     bio: Mapped[str] = mapped_column(Text, default="")
     karma: Mapped[int] = mapped_column(default=0)
-    posts_count: Mapped[int] = mapped_column(default=0)
 
     posts: Mapped[list[Post]] = relationship(back_populates="user", cascade="all, delete-orphan")
+
+    @property
+    def posts_count(self) -> int:
+        return len(self.posts)
+
 
 class Post(Base):
     __tablename__ = "posts"
