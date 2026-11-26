@@ -11,15 +11,26 @@ class UserCreate(UserUpdate):
     email: EmailStr
 
 class PostUpdate(BaseModel):
+    title: Annotated[str, Field(min_length=1, max_length=50)]
     body: Annotated[str, Field(min_length=1, max_length=1000)]
 
 class PostCreate(PostUpdate):
-    title: Annotated[str, Field(min_length=1, max_length=50)]
     user_id: int
 
 class PostOut(PostCreate):
     model_config = ConfigDict(from_attributes=True)
 
+    post_id: int
+    upvotes: int
+    downvotes: int
+    views: int
+
+class PostListOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    title: Annotated[str, Field(min_length=1, max_length=50)]
+    len_body: int
+    user_id: int
     post_id: int
     upvotes: int
     downvotes: int
@@ -31,4 +42,4 @@ class UserOut(UserCreate):
     user_id: int
     karma: int
     posts_count: int
-    posts: list[PostOut]
+    posts: list[PostListOut]

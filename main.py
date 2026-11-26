@@ -9,7 +9,7 @@ from starlette.status import (
 )
 
 from database import Post, SessionDep, User
-from schemas import PostCreate, PostOut, PostUpdate, UserCreate, UserOut, UserUpdate
+from schemas import PostCreate, PostListOut, PostOut, PostUpdate, UserCreate, UserOut, UserUpdate
 
 app = FastAPI()
 add_scalar_reference(app)
@@ -56,7 +56,7 @@ def delete_user(user_id: int, db: SessionDep):
     db.commit()
     return Response(status_code=HTTP_204_NO_CONTENT)
 
-@app.post("/posts", response_model=PostOut, status_code=HTTP_201_CREATED)
+@app.post("/posts", response_model=PostListOut, status_code=HTTP_201_CREATED)
 def create_post(post: PostCreate, db: SessionDep):
     db_user = db.get(User, post.user_id)
     if not db_user:
@@ -68,7 +68,7 @@ def create_post(post: PostCreate, db: SessionDep):
     db.refresh(db_post)
     return db_post
 
-@app.get("/posts/", response_model=list[PostOut])
+@app.get("/posts/", response_model=list[PostListOut])
 def list_posts(db: SessionDep, offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100), user_id: int = Query(0, ge=0), sort: str = Query("date", pattern=r"^(date|top)$")):
     query = select(Post)
     if user_id:
@@ -84,6 +84,9 @@ def get_post(post_id: int, db:SessionDep):
     db_post = db.get(Post, post_id)
     if not db_post:
         raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="Post not Found!")
+    db_post.views += 1
+    db.commit()
+    db.refresh(db_post)
     return db_post
 
 @app.post("/posts/{post_id}/upvote", response_model=dict)

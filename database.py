@@ -50,4 +50,8 @@ class Post(Base):
 
     user: Mapped[User] = relationship(back_populates="posts")
 
+    @property
+    def len_body(self) -> int:
+        return len(self.body or "")
+
 Base.metadata.create_all(bind=engine)
