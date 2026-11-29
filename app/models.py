@@ -1,29 +1,14 @@
 from __future__ import annotations
 
-from typing import Annotated
-
-from fastapi import Depends
-from sqlalchemy import ForeignKey, Text, create_engine
+from sqlalchemy import ForeignKey, Text
 from sqlalchemy.orm import (
-    DeclarativeBase,
     Mapped,
-    Session,
     mapped_column,
     relationship,
-    sessionmaker,
 )
 
-engine = create_engine("sqlite:///reddit.db", connect_args={"check_same_thread": False})
-sessionLocal = sessionmaker(bind=engine, autoflush=False)
+from app.database import Base
 
-def get_db():
-    with sessionLocal() as db:
-        yield db
-
-SessionDep = Annotated[Session, Depends(get_db)]
-
-class Base(DeclarativeBase):
-    pass
 
 class User(Base):
     __tablename__ = "users"
@@ -36,12 +21,14 @@ class User(Base):
 
     posts: Mapped[list[Post]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
+# support media attachment uploads
 class Post(Base):
     __tablename__ = "posts"
 
     post_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     title: Mapped[str] = mapped_column(index=True)
     body: Mapped[str] = mapped_column(Text, default="")
+    # move upvotes and downvotes to diff table (pair w unique user_id) once u can authenticate each /upvote call
     upvotes: Mapped[int] = mapped_column(default=0)
     downvotes: Mapped[int] = mapped_column(default=0)
     views: Mapped[int] = mapped_column(default=0)
@@ -52,5 +39,3 @@ class Post(Base):
     @property
     def len_body(self) -> int:
         return len(self.body or "")
-
-Base.metadata.create_all(bind=engine)

@@ -1,62 +1,18 @@
-from fastapi import FastAPI, HTTPException, Query, Response
-from scalar_fastapi import add_scalar_reference
+from fastapi import APIRouter, HTTPException, Query, Response
 from sqlalchemy import select
 from starlette.status import (
     HTTP_201_CREATED,
     HTTP_204_NO_CONTENT,
     HTTP_404_NOT_FOUND,
-    HTTP_409_CONFLICT,
 )
 
-from database import Post, SessionDep, User
-from schemas import PostCreate, PostListOut, PostOut, PostUpdate, UserCreate, UserOut, UserUpdate
+from app.database import SessionDep
+from app.models import Post, User
+from app.schemas.posts import PostCreate, PostListOut, PostOut, PostUpdate
 
-app = FastAPI()
-add_scalar_reference(app)
+router = APIRouter()
 
-@app.post("/users", response_model=UserOut, status_code=HTTP_201_CREATED)
-def create_user(user: UserCreate, db: SessionDep):
-    dupli = db.scalar(select(User).where(User.email == user.email))
-    if dupli:
-        raise HTTPException(status_code=HTTP_409_CONFLICT, detail="Email already registered!")
-    db_user = User(**user.model_dump())
-    db.add(db_user)
-    db.commit()
-    db.refresh(db_user)
-    return db_user
-
-@app.get("/users/", response_model=list[UserOut])
-def list_users(db: SessionDep, offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100)):
-    return db.scalars(select(User).offset(offset).limit(limit)).all()
-
-@app.get("/users/{user_id}", response_model=UserOut)
-def get_user(user_id: int, db:SessionDep):
-    db_user = db.get(User, user_id)
-    if not db_user:
-        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="User not Found!")
-    return db_user
-
-@app.put("/users/{user_id}", response_model=UserOut)
-def update_user(user_id: int, user: UserUpdate, db:SessionDep):
-    db_user = db.get(User, user_id)
-    if not db_user:
-        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="User not Found!")
-    for key, val in user.model_dump(exclude_unset=True).items():
-        setattr(db_user, key, val)
-    db.commit()
-    db.refresh(db_user)
-    return db_user
-
-@app.delete("/users/{user_id}", status_code=HTTP_204_NO_CONTENT)
-def delete_user(user_id: int, db: SessionDep):
-    db_user = db.get(User, user_id)
-    if not db_user:
-        raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="User not Found!")
-    db.delete(db_user)
-    db.commit()
-    return Response(status_code=HTTP_204_NO_CONTENT)
-
-@app.post("/posts", response_model=PostListOut, status_code=HTTP_201_CREATED)
+@router.post("", response_model=PostListOut, status_code=HTTP_201_CREATED)
 def create_post(post: PostCreate, db: SessionDep):
     db_user = db.get(User, post.user_id)
     if not db_user:
@@ -67,7 +23,7 @@ def create_post(post: PostCreate, db: SessionDep):
     db.refresh(db_post)
     return db_post
 
-@app.get("/posts/", response_model=list[PostListOut])
+@router.get("/", response_model=list[PostListOut])
 def list_posts(db: SessionDep, offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100), user_id: int = Query(0, ge=0), sort: str = Query("date", pattern=r"^(date|top)$")):
     query = select(Post)
     if user_id:
@@ -78,7 +34,7 @@ def list_posts(db: SessionDep, offset: int = Query(0, ge=0), limit: int = Query(
         query = query.order_by(Post.downvotes - Post.upvotes)
     return db.scalars(query.offset(offset).limit(limit)).all()
 
-@app.get("/posts/{post_id}", response_model=PostOut)
+@router.get("/{post_id}", response_model=PostOut)
 def get_post(post_id: int, db:SessionDep):
     db_post = db.get(Post, post_id)
     if not db_post:
@@ -88,7 +44,7 @@ def get_post(post_id: int, db:SessionDep):
     db.refresh(db_post)
     return db_post
 
-@app.post("/posts/{post_id}/upvote", response_model=dict)
+@router.post("/{post_id}/upvote", response_model=dict)
 def upvote(post_id: int, db:SessionDep):
     db_post = db.get(Post, post_id)
     if not db_post:
@@ -99,7 +55,7 @@ def upvote(post_id: int, db:SessionDep):
     db.refresh(db_post)
     return {"upvotes": db_post.upvotes, "karma": db_post.user.karma}
 
-@app.post("/posts/{post_id}/downvote", response_model=dict)
+@router.post("/{post_id}/downvote", response_model=dict)
 def downvote(post_id: int, db:SessionDep):
     db_post = db.get(Post, post_id)
     if not db_post:
@@ -110,7 +66,7 @@ def downvote(post_id: int, db:SessionDep):
     db.refresh(db_post)
     return {"downvotes": db_post.downvotes, "karma": db_post.user.karma}
 
-@app.put("/posts/{post_id}", response_model=PostOut)
+@router.put("/{post_id}", response_model=PostOut)
 def update_post(post_id: int, post: PostUpdate, db:SessionDep):
     db_post = db.get(Post, post_id)
     if not db_post:
@@ -121,7 +77,7 @@ def update_post(post_id: int, post: PostUpdate, db:SessionDep):
     db.refresh(db_post)
     return db_post
 
-@app.delete("/posts/{post_id}", status_code=HTTP_204_NO_CONTENT)
+@router.delete("/{post_id}", status_code=HTTP_204_NO_CONTENT)
 def delete_post(post_id: int, db: SessionDep):
     db_post = db.get(Post, post_id)
     if not db_post:
