@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from sqlalchemy import ForeignKey, Text
+from sqlalchemy import ForeignKey, String, Text
 from sqlalchemy.orm import (
     Mapped,
     mapped_column,
@@ -16,8 +16,10 @@ class User(Base):
     user_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(index=True)
     email: Mapped[str] = mapped_column(unique=True)
+    hashed_password: Mapped[str] = mapped_column(String(200))
     bio: Mapped[str] = mapped_column(Text, default="")
     karma: Mapped[int] = mapped_column(default=0)
+    banned: bool = False
 
     posts: Mapped[list[Post]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
@@ -33,6 +35,7 @@ class Post(Base):
     downvotes: Mapped[int] = mapped_column(default=0)
     views: Mapped[int] = mapped_column(default=0)
     user_id: Mapped[int] =  mapped_column(ForeignKey("users.user_id"), index=True)
+    banned: bool = False
 
     user: Mapped[User] = relationship(back_populates="posts")
 
