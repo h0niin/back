@@ -4,6 +4,7 @@ from starlette.status import (
     HTTP_201_CREATED,
     HTTP_204_NO_CONTENT,
     HTTP_401_UNAUTHORIZED,
+    HTTP_403_FORBIDDEN,
     HTTP_404_NOT_FOUND,
 )
 
@@ -109,7 +110,7 @@ def update_post(post_id: int, post: PostUpdate, db:SessionDep, curr_user: CurrUs
     if not db_post:
         raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="Post not Found!")
     if db_post.user_id != curr_user.user_id:
-        raise HTTPException(status_code=HTTP_401_UNAUTHORIZED, detail="YOU cant edit other's POST!")
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail="YOU cant edit other's POST!")
     for key, val in post.model_dump(exclude_unset=True).items():
         setattr(db_post, key, val)
     db.commit()

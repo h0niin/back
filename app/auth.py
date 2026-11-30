@@ -25,9 +25,9 @@ def verify_pwd_hash(plain_password: str, hashed_password) -> bool:
 # JWT ACCESS TOKEN
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
+    expire = datetime.now(UTC) + (expires_delta if expires_delta is not None else timedelta(minutes=settings.access_token_expire_mins))
     payload = data.copy() # copy to prevent mutating org dict
-    expire = datetime.now(UTC) + expires_delta if expires_delta else datetime.now() + timedelta(minutes=settings.access_token_expire_mins)
-    payload.update({"exp":expire})
+    payload.update({"iat":datetime.now(UTC), "exp":expire})
     encoded_jwt = jwt.encode(payload=payload, key=settings.secret_key.get_secret_value(), algorithm=settings.algorithm)
     return encoded_jwt
 

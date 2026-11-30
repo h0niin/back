@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from sqlalchemy import ForeignKey, SmallInteger, String, Text
+from sqlalchemy import Boolean, ForeignKey, SmallInteger, String, Text
 from sqlalchemy.orm import (
     Mapped,
     mapped_column,
@@ -21,7 +21,7 @@ class User(Base):
     hashed_password: Mapped[str] = mapped_column(String(200))
     bio: Mapped[str] = mapped_column(Text, default="")
     karma: Mapped[int] = mapped_column(default=0)
-    banned: bool = False
+    banned: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     posts: Mapped[list[Post]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
@@ -32,12 +32,11 @@ class Post(Base):
     post_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     title: Mapped[str] = mapped_column(index=True)
     body: Mapped[str] = mapped_column(Text, default="")
-    # move upvotes and downvotes to diff table (pair w unique user_id) once u can authenticate each /upvote call
     upvotes: Mapped[int] = mapped_column(default=0)
     downvotes: Mapped[int] = mapped_column(default=0)
     views: Mapped[int] = mapped_column(default=0)
     user_id: Mapped[int] =  mapped_column(ForeignKey("users.user_id"), index=True)
-    banned: bool = False
+    banned: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     user: Mapped[User] = relationship(back_populates="posts")
 
