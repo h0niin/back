@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from sqlalchemy import ForeignKey, String, Text
+from typing import Annotated
+
+from sqlalchemy import ForeignKey, SmallInteger, String, Text
 from sqlalchemy.orm import (
     Mapped,
     mapped_column,
@@ -42,3 +44,10 @@ class Post(Base):
     @property
     def len_body(self) -> int:
         return len(self.body or "")
+
+class Vote(Base):
+    __tablename__ = "votes"
+
+    user_id: Annotated[Mapped[int], mapped_column(ForeignKey("users.user_id", ondelete="CASCADE"), primary_key=True)]
+    post_id: Annotated[Mapped[int], mapped_column(ForeignKey("posts.post_id", ondelete="CASCADE"), primary_key=True)]
+    value: Annotated[Mapped[int], mapped_column(SmallInteger, nullable=False)]  # 1=upvote;-1=downvote

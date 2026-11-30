@@ -9,7 +9,7 @@ from starlette.status import (
 
 from app.auth import CurrUserDep
 from app.database import SessionDep
-from app.models import Post, User
+from app.models import Post, User, Vote
 from app.schemas.posts import PostBodyOut, PostCreate, PostOut, PostUpdate
 
 router = APIRouter()
@@ -50,26 +50,54 @@ def get_post(post_id: int, db:SessionDep):
     db.refresh(db_post)
     return db_post
 
-# PUBLIC - restrict one upvote per user later
+# PRIVATE
 @router.post("/{post_id}/upvote", response_model=dict)
-def upvote(post_id: int, db:SessionDep):
+def upvote(post_id: int, db:SessionDep, curr_user: CurrUserDep):
     db_post = db.get(Post, post_id)
     if not db_post:
         raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="Post not Found!")
+
+    prev_vote = db.get(Vote, (curr_user.user_id, post_id))
+    prev_value = prev_vote.value if prev_vote else 0
+    if prev_value == 1:
+        return {"detail": "user had already upvoted!"}
+
+    if not prev_vote:
+        db.add(Vote(user_id=curr_user.user_id, post_id=post_id, value=1))
+    else:
+        prev_vote.value = 1
+
     db_post.upvotes += 1
-    db_post.user.karma += 1
+    if prev_value == -1:
+        db_post.downvotes -= 1
+    db_post.user.karma += 1 - prev_value
+
     db.commit()
     db.refresh(db_post)
     return {"upvotes": db_post.upvotes, "karma": db_post.user.karma}
 
-# PUBLIC - restrict one downvote per user later
+# PRIVATE
 @router.post("/{post_id}/downvote", response_model=dict)
-def downvote(post_id: int, db:SessionDep):
+def downvote(post_id: int, db:SessionDep, curr_user: CurrUserDep):
     db_post = db.get(Post, post_id)
     if not db_post:
         raise HTTPException(status_code=HTTP_404_NOT_FOUND, detail="Post not Found!")
+
+    prev_vote = db.get(Vote, (curr_user.user_id, post_id))
+    prev_value = prev_vote.value if prev_vote else 0
+    if prev_value == -1:
+        return {"detail": "user had already downvoted!"}
+
+    if not prev_vote:
+        db.add(Vote(user_id=curr_user.user_id, post_id=post_id, value=-1))
+    else:
+        prev_vote.value = -1
+
     db_post.downvotes += 1
-    db_post.user.karma -= 1
+    if prev_value == 1:
+        db_post.upvotes -= 1
+    db_post.user.karma += 1 - prev_value
+
     db.commit()
     db.refresh(db_post)
     return {"downvotes": db_post.downvotes, "karma": db_post.user.karma}
