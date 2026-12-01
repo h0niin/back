@@ -48,6 +48,6 @@ class Post(Base):
 class Vote(Base):
     __tablename__ = "votes"
 
-    user_id: Annotated[Mapped[int], mapped_column(ForeignKey("users.user_id", ondelete="CASCADE"), primary_key=True)]
-    post_id: Annotated[Mapped[int], mapped_column(ForeignKey("posts.post_id", ondelete="CASCADE"), primary_key=True)]
-    value: Annotated[Mapped[int], mapped_column(SmallInteger, nullable=False)]  # 1=upvote;-1=downvote
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.user_id", ondelete="CASCADE"), primary_key=True)
+    post_id: Mapped[int] = mapped_column(ForeignKey("posts.post_id", ondelete="CASCADE"), primary_key=True)
+    value: Mapped[int] = mapped_column(SmallInteger, nullable=False)  # 1=upvote;-1=downvote
