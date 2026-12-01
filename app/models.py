@@ -23,6 +23,7 @@ class User(Base):
     karma: Mapped[int] = mapped_column(default=0)
     banned: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
+    # Should deleting a user delete all their posts or should they remain under <deleted-account>?
     posts: Mapped[list[Post]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
 # support media attachment uploads

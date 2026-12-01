@@ -33,9 +33,8 @@ def create_post(post: PostCreate, db: SessionDep, curr_user: CurrUserDep):
 def list_posts(db: SessionDep, offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100), user_id: int = Query(0, ge=0), sort: str = Query("date", pattern=r"^(date|top)$")):
     query = select(Post)
     if user_id:
-        db_user = db.get(User, user_id)
-        if db_user:
-            query = query.where(Post.user_id == user_id)
+        # invalid user id will js resturn empty []
+        query = query.where(Post.user_id == user_id)
     if sort == "top":
         query = query.order_by(Post.downvotes - Post.upvotes)
     return db.scalars(query.offset(offset).limit(limit)).all()

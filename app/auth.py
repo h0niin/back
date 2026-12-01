@@ -19,7 +19,7 @@ pwd_hash = PasswordHash.recommended()
 def get_pwd_hash(password: str) -> str:
     return pwd_hash.hash(password)
 
-def verify_pwd_hash(plain_password: str, hashed_password) -> bool:
+def verify_pwd_hash(plain_password: str, hashed_password: str) -> bool:
     return pwd_hash.verify(plain_password, hashed_password)
 
 # JWT ACCESS TOKEN
